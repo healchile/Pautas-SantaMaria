@@ -1,0 +1,704 @@
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-app-compat.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/firebase/12.15.0/firebase-firestore-compat.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500&family=IBM+Plex+Mono:wght@500&display=swap');
+
+* { box-sizing: border-box; }
+
+.aa-root {
+  --bg: #F5F6F2;
+  --surface: #FFFFFF;
+  --ink: #16232E;
+  --ink-soft: #55636D;
+  --line: #DCE1DA;
+  --teal: #0F6B5C;
+  --teal-deep: #0B4F45;
+  --teal-tint: #E4F1EE;
+  --coral: #E2502F;
+  --coral-tint: #FCEAE3;
+  font-family: 'Inter', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  padding: 1.5rem;
+  border-radius: 12px;
+}
+
+.aa-root h1, .aa-root h2, .aa-root h3 {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 600;
+  margin: 0;
+}
+
+.aa-mono { font-family: 'IBM Plex Mono', monospace; }
+
+.aa-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.aa-header h1 { font-size: 21px; }
+.aa-header p { margin: 2px 0 0; font-size: 13px; color: var(--ink-soft); }
+
+.aa-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 1.25rem;
+}
+
+.aa-tab {
+  background: none;
+  border: none;
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--ink-soft);
+  padding: 10px 4px;
+  margin-right: 20px;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  position: relative;
+  top: 1px;
+}
+
+.aa-tab.active { color: var(--teal-deep); border-bottom-color: var(--teal); }
+
+.aa-panel { display: none; }
+.aa-panel.active { display: block; }
+
+.aa-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px 16px;
+}
+
+.aa-field-label {
+  display: block;
+  font-size: 12px;
+  color: var(--ink-soft);
+  margin-bottom: 4px;
+  font-weight: 500;
+}
+
+.aa-input, .aa-select, .aa-textarea {
+  width: 100%;
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ink);
+}
+.aa-input:focus, .aa-select:focus, .aa-textarea:focus {
+  outline: none;
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px var(--teal-tint);
+}
+
+.aa-btn {
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight: 500;
+  font-size: 13.5px;
+  padding: 9px 16px;
+  border-radius: 7px;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--ink);
+  cursor: pointer;
+}
+.aa-btn:hover { border-color: var(--ink-soft); }
+.aa-btn-primary {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #fff;
+}
+.aa-btn-primary:hover { background: var(--teal-deep); border-color: var(--teal-deep); }
+.aa-btn-coral {
+  background: var(--coral);
+  border-color: var(--coral);
+  color: #fff;
+}
+.aa-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.aa-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--teal-tint);
+  color: var(--teal-deep);
+}
+
+.aa-empty {
+  text-align: center;
+  padding: 32px 16px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.aa-rx {
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #fff;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+</style>
+
+<div class="aa-root">
+
+  <div class="aa-header">
+    <div>
+      <h1>Alta activa</h1>
+      <p>Ejercicios para que el paciente siga en casa después del alta</p>
+    </div>
+  </div>
+
+  <div class="aa-tabs">
+    <button class="aa-tab active" data-tab="biblioteca">Biblioteca</button>
+    <button class="aa-tab" data-tab="enviar">Preparar envío</button>
+  </div>
+
+  <div class="aa-panel active" id="panel-biblioteca">
+
+    <div class="aa-card" style="margin-bottom: 16px;">
+      <h3 style="font-size: 14px; margin-bottom: 10px;">Agregar video</h3>
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 10px; margin-bottom: 10px;">
+        <div>
+          <span class="aa-field-label">Nombre del ejercicio</span>
+          <input class="aa-input" id="f-nombre" placeholder="Ej: Puente de glúteo unipodal" />
+        </div>
+        <div>
+          <span class="aa-field-label">Categoría</span>
+          <input class="aa-input" id="f-categoria" list="lista-categorias" placeholder="Ej: Rodilla" />
+          <datalist id="lista-categorias"></datalist>
+        </div>
+      </div>
+      <div style="margin-bottom: 10px;">
+        <span class="aa-field-label">Link del video</span>
+        <input class="aa-input" id="f-url" type="url" placeholder="https://..." />
+      </div>
+      <button class="aa-btn aa-btn-primary" id="btn-add-video">Agregar a la biblioteca</button>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
+      <h3 style="font-size: 14px;">Tu biblioteca</h3>
+      <select class="aa-select" id="filtro-categoria" style="width: auto;">
+        <option value="">Todas las categorías</option>
+      </select>
+    </div>
+
+    <div id="lista-biblioteca"></div>
+
+  </div>
+
+  <div class="aa-panel" id="panel-enviar">
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px;">
+      <div>
+        <span class="aa-field-label">Nombre del paciente</span>
+        <input class="aa-input" id="p-nombre" placeholder="Ej: Javiera Soto" />
+      </div>
+      <div>
+        <span class="aa-field-label">Correo del paciente</span>
+        <input class="aa-input" id="p-email" type="email" placeholder="paciente@correo.com" />
+      </div>
+    </div>
+
+    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
+      <h3 style="font-size: 14px;">1. Elige los videos</h3>
+      <select class="aa-select" id="filtro-categoria-enviar" style="width: auto;">
+        <option value="">Todas las categorías</option>
+      </select>
+    </div>
+    <div id="lista-enviar-disponibles" style="margin-bottom: 18px;"></div>
+
+    <h3 style="font-size: 14px; margin-bottom: 8px;">2. Series y repeticiones</h3>
+    <div id="lista-seleccionados" style="margin-bottom: 18px;"></div>
+
+    <div class="aa-card" style="margin-bottom: 14px; background: var(--teal-tint); border-color: var(--teal-tint);">
+      <div style="font-size: 13px; color: var(--teal-deep); line-height: 1.5;">
+        <strong>Link de la rutina:</strong> se genera solo con los videos incrustados en una página. Alternativa: agrupar los videos en una playlist "no listada" de YouTube.
+      </div>
+      <div style="margin-top: 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+        <button class="aa-btn aa-btn-primary" id="btn-generar-link">Generar link de la rutina</button>
+        <span id="estado-link" style="font-size: 12.5px; color: var(--teal-deep);"></span>
+      </div>
+      <div id="link-generado" style="display: none; margin-top: 10px;">
+        <input class="aa-input aa-mono" id="link-rutina-texto" readonly style="font-size: 12.5px;" />
+        <div style="margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="aa-btn" id="btn-copiar-link" style="font-size: 12.5px; padding: 7px 10px;">Copiar link</button>
+          <button class="aa-btn" id="btn-acortar-link" style="font-size: 12.5px; padding: 7px 10px;">Acortar link (TinyURL)</button>
+          <button class="aa-btn" id="btn-acortar-link-alt" style="font-size: 12.5px; padding: 7px 10px;">Acortar link (is.gd)</button>
+        </div>
+      </div>
+    </div>
+
+    <h3 style="font-size: 14px; margin-bottom: 8px;">3. Revisa y envía</h3>
+    <div class="aa-card">
+      <div style="margin-bottom: 8px;">
+        <span class="aa-field-label">Asunto</span>
+        <input class="aa-input" id="e-asunto" value="Tus ejercicios para continuar en casa" />
+      </div>
+      <div style="margin-bottom: 10px;">
+        <span class="aa-field-label">Mensaje (puedes editarlo antes de enviar)</span>
+        <textarea class="aa-textarea" id="e-cuerpo" rows="10"></textarea>
+      </div>
+      <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 4px;">
+        <button class="aa-btn aa-btn-coral" id="btn-abrir-correo">Abrir borrador de correo</button>
+        <button class="aa-btn" id="btn-copiar-texto">Copiar texto</button>
+        <span id="estado-envio" style="font-size: 12.5px; color: var(--ink-soft);"></span>
+      </div>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+(function() {
+  const root = document.currentScript.previousElementSibling;
+
+  let videos = [];
+  let seleccionados = [];
+  let cuerpoEditadoManualmente = false;
+
+  const DEFAULT_CATEGORIES = ['Rodilla', 'Tobillo/pie', 'Cadera', 'Columna/core', 'Hombro', 'Movilidad general', 'Codo', 'Muñeca'];
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyCFt1THPqhCBUrQHYwFvK_2SZ3rU4NeuMU",
+    authDomain: "pauta-santa-maria.firebaseapp.com",
+    projectId: "pauta-santa-maria",
+    storageBucket: "pauta-santa-maria.firebasestorage.app",
+    messagingSenderId: "362242653374",
+    appId: "1:362242653374:web:2d1a095b013be1f3d9b2ef"
+  };
+
+  let db = null;
+  let firebaseListo = false;
+
+  try {
+    firebase.initializeApp(firebaseConfig);
+    db = firebase.firestore();
+    firebaseListo = true;
+  } catch (e) {
+    console.error('No se pudo conectar a Firebase', e);
+  }
+
+  function uid() {
+    return 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+
+  function cargar() {
+    if (!firebaseListo) {
+      renderTodo();
+      return;
+    }
+    // Escucha en tiempo real: si otro kinesiólogo agrega o borra un video,
+    // se actualiza solo en esta pantalla también.
+    db.collection('videos').onSnapshot((snapshot) => {
+      videos = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      renderTodo();
+    }, (error) => {
+      console.error('Error escuchando la biblioteca', error);
+    });
+  }
+
+  async function agregarVideoRemoto(video) {
+    if (!firebaseListo) return false;
+    try {
+      await db.collection('videos').doc(video.id).set({
+        nombre: video.nombre,
+        categoria: video.categoria,
+        url: video.url
+      });
+      return true;
+    } catch (e) {
+      console.error('No se pudo guardar el video', e);
+      return false;
+    }
+  }
+
+  async function eliminarVideoRemoto(id) {
+    if (!firebaseListo) return false;
+    try {
+      await db.collection('videos').doc(id).delete();
+      return true;
+    } catch (e) {
+      console.error('No se pudo eliminar el video', e);
+      return false;
+    }
+  }
+
+  function categoriasUnicas() {
+    const set = new Set(DEFAULT_CATEGORIES);
+    videos.forEach(v => set.add(v.categoria));
+    return Array.from(set).filter(Boolean);
+  }
+
+  function renderTodo() {
+    renderDatalist();
+    renderFiltros();
+    renderBiblioteca();
+    renderDisponiblesEnviar();
+    renderSeleccionados();
+  }
+
+  function renderDatalist() {
+    const dl = root.querySelector('#lista-categorias');
+    dl.innerHTML = categoriasUnicas().map(c => `<option value="${escapeHtml(c)}"></option>`).join('');
+  }
+
+  function renderFiltros() {
+    const cats = categoriasUnicas();
+    [root.querySelector('#filtro-categoria'), root.querySelector('#filtro-categoria-enviar')].forEach(sel => {
+      const actual = sel.value;
+      sel.innerHTML = '<option value="">Todas las categorías</option>' +
+        cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+      sel.value = actual;
+    });
+  }
+
+  function escapeHtml(s) {
+    const d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+  }
+
+  function renderBiblioteca() {
+    const cont = root.querySelector('#lista-biblioteca');
+    const filtro = root.querySelector('#filtro-categoria').value;
+    const filtrados = videos.filter(v => !filtro || v.categoria === filtro);
+
+    if (videos.length === 0) {
+      cont.innerHTML = '<div class="aa-empty">Aún no agregas videos. Súmalos con el formulario de arriba.</div>';
+      return;
+    }
+    if (filtrados.length === 0) {
+      cont.innerHTML = '<div class="aa-empty">No hay videos en esa categoría.</div>';
+      return;
+    }
+
+    cont.innerHTML = filtrados.map(v => `
+      <div class="aa-rx" style="margin-bottom: 8px;" data-id="${v.id}">
+        <div style="flex: 1;">
+          <div style="font-weight: 500; font-size: 14px;">${escapeHtml(v.nombre)}</div>
+          <div style="margin-top: 3px;"><span class="aa-badge">${escapeHtml(v.categoria || 'Sin categoría')}</span></div>
+        </div>
+        <a href="${escapeHtml(v.url)}" target="_blank" rel="noopener" class="aa-btn" style="text-decoration: none; font-size: 12.5px; padding: 7px 10px;">Ver video</a>
+        <button class="aa-btn" data-action="eliminar" data-id="${v.id}" style="font-size: 12.5px; padding: 7px 10px;">Eliminar</button>
+      </div>
+    `).join('');
+  }
+
+  function renderDisponiblesEnviar() {
+    const cont = root.querySelector('#lista-enviar-disponibles');
+    const filtro = root.querySelector('#filtro-categoria-enviar').value;
+    const idsSeleccionados = new Set(seleccionados.map(s => s.videoId));
+    const filtrados = videos.filter(v => !filtro || v.categoria === filtro);
+
+    if (videos.length === 0) {
+      cont.innerHTML = '<div class="aa-empty">Primero agrega videos en la pestaña Biblioteca.</div>';
+      return;
+    }
+    if (filtrados.length === 0) {
+      cont.innerHTML = '<div class="aa-empty">No hay videos en esa categoría.</div>';
+      return;
+    }
+
+    cont.innerHTML = filtrados.map(v => {
+      const yaElegido = idsSeleccionados.has(v.id);
+      return `
+      <div class="aa-rx" style="margin-bottom: 8px; ${yaElegido ? 'opacity: 0.5;' : ''}">
+        <div style="flex: 1;">
+          <div style="font-weight: 500; font-size: 14px;">${escapeHtml(v.nombre)}</div>
+          <div style="margin-top: 3px;"><span class="aa-badge">${escapeHtml(v.categoria || 'Sin categoría')}</span></div>
+        </div>
+        <button class="aa-btn ${yaElegido ? '' : 'aa-btn-primary'}" data-action="agregar-seleccion" data-id="${v.id}" ${yaElegido ? 'disabled' : ''} style="font-size: 12.5px; padding: 7px 10px;">
+          ${yaElegido ? 'Ya elegido' : '+ Elegir'}
+        </button>
+      </div>
+    `;
+    }).join('');
+  }
+
+  function renderSeleccionados() {
+    const cont = root.querySelector('#lista-seleccionados');
+    if (seleccionados.length === 0) {
+      cont.innerHTML = '<div class="aa-empty">Aún no eliges videos para esta rutina.</div>';
+      generarCuerpo();
+      return;
+    }
+    cont.innerHTML = seleccionados.map((s, i) => {
+      const v = videos.find(v => v.id === s.videoId);
+      if (!v) return '';
+      return `
+      <div class="aa-rx" style="margin-bottom: 8px;">
+        <span class="aa-mono" style="font-size: 13px; color: var(--ink-soft); width: 18px;">${i + 1}.</span>
+        <div style="flex: 1;">
+          <div style="font-weight: 500; font-size: 14px;">${escapeHtml(v.nombre)}</div>
+        </div>
+        <input class="aa-input aa-mono" data-action="series" data-idx="${i}" value="${escapeHtml(s.series)}" placeholder="series" style="width: 64px; text-align: center;" />
+        <span class="aa-mono" style="color: var(--ink-soft);">×</span>
+        <input class="aa-input aa-mono" data-action="dosis" data-idx="${i}" value="${escapeHtml(s.dosis)}" placeholder="reps / seg" style="width: 100px; text-align: center;" />
+        <button class="aa-btn" data-action="quitar-seleccion" data-idx="${i}" style="font-size: 12.5px; padding: 7px 10px;">Quitar</button>
+      </div>
+    `;
+    }).join('');
+    generarCuerpo();
+  }
+
+  function generarCuerpo() {
+    if (cuerpoEditadoManualmente) return;
+    const nombrePaciente = root.querySelector('#p-nombre').value.trim();
+    const saludo = `Hola${nombrePaciente ? ' ' + nombrePaciente : ''},`;
+
+    let lista = '';
+    if (seleccionados.length > 0 && linkRutinaActual) {
+      lista = seleccionados.map((s, i) => {
+        const v = videos.find(v => v.id === s.videoId);
+        if (!v) return '';
+        const dosis = `${s.series || '?'} series x ${s.dosis || '?'}`;
+        return `${i + 1}. ${v.nombre} — ${dosis}`;
+      }).join('\n');
+      lista += `\n\nMira todos los videos de tu rutina aquí:\n${linkRutinaActual}`;
+    } else if (seleccionados.length > 0) {
+      lista = seleccionados.map((s, i) => {
+        const v = videos.find(v => v.id === s.videoId);
+        if (!v) return '';
+        const dosis = `${s.series || '?'} series x ${s.dosis || '?'}`;
+        return `${i + 1}. ${v.nombre}\n   ${dosis}\n   Video: ${v.url}`;
+      }).join('\n\n');
+    } else {
+      lista = '[elige videos en el paso 1]';
+    }
+
+    const cuerpo = `${saludo}\n\nAquí tienes los ejercicios para continuar en casa:\n\n${lista}\n\nCualquier duda, escríbeme.\n\nSaludos`;
+    root.querySelector('#e-cuerpo').value = cuerpo;
+  }
+
+  const BASE_URL_RUTINA = 'https://healchile.github.io/Pautas-SantaMaria/';
+  let linkRutinaActual = '';
+
+  function b64UrlEncode(str) {
+    let b64 = btoa(unescape(encodeURIComponent(str)));
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  function extraerIdYoutube(url) {
+    if (!url) return null;
+    const patrones = [
+      /youtu\.be\/([a-zA-Z0-9_-]{6,})/,
+      /youtube\.com\/shorts\/([a-zA-Z0-9_-]{6,})/,
+      /youtube\.com\/embed\/([a-zA-Z0-9_-]{6,})/,
+      /[?&]v=([a-zA-Z0-9_-]{6,})/
+    ];
+    for (const p of patrones) {
+      const m = url.match(p);
+      if (m) return m[1];
+    }
+    return null;
+  }
+
+  function generarLinkRutina() {
+    const nombrePaciente = root.querySelector('#p-nombre').value.trim();
+    const ejercicios = seleccionados.map(s => {
+      const v = videos.find(v => v.id === s.videoId);
+      if (!v) return null;
+      const ytId = extraerIdYoutube(v.url);
+      // Si es de YouTube, basta con el ID (más corto). Si no, guardamos el link completo como respaldo.
+      const item = { n: v.nombre, s: s.series, d: s.dosis };
+      if (ytId) item.y = ytId; else item.u = v.url;
+      return item;
+    }).filter(Boolean);
+
+    const payload = JSON.stringify({ p: nombrePaciente, e: ejercicios });
+    const encoded = b64UrlEncode(payload);
+    return BASE_URL_RUTINA + '?r=' + encoded;
+  }
+
+  function actualizarEstadoBoton() {
+    const email = root.querySelector('#p-email').value.trim();
+    const btn = root.querySelector('#btn-abrir-correo');
+    const estado = root.querySelector('#estado-envio');
+    if (seleccionados.length === 0) {
+      btn.disabled = true;
+      estado.textContent = 'Elige al menos un video.';
+    } else if (!email) {
+      btn.disabled = true;
+      estado.textContent = 'Falta el correo del paciente.';
+    } else {
+      btn.disabled = false;
+      estado.textContent = '';
+    }
+  }
+
+  // Tabs
+  root.querySelectorAll('.aa-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      root.querySelectorAll('.aa-tab').forEach(t => t.classList.remove('active'));
+      root.querySelectorAll('.aa-panel').forEach(p => p.classList.remove('active'));
+      tab.classList.add('active');
+      root.querySelector('#panel-' + tab.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Agregar video
+  root.querySelector('#btn-add-video').addEventListener('click', async () => {
+    const nombre = root.querySelector('#f-nombre').value.trim();
+    const categoria = root.querySelector('#f-categoria').value.trim();
+    const url = root.querySelector('#f-url').value.trim();
+    if (!nombre || !url) {
+      alert('Completa al menos el nombre y el link del video.');
+      return;
+    }
+    const boton = root.querySelector('#btn-add-video');
+    boton.disabled = true;
+    boton.textContent = 'Guardando...';
+    const ok = await agregarVideoRemoto({ id: uid(), nombre, categoria, url });
+    boton.disabled = false;
+    boton.textContent = 'Agregar a la biblioteca';
+    if (!ok) {
+      alert('No se pudo guardar el video. Revisa tu conexión e intenta de nuevo.');
+      return;
+    }
+    root.querySelector('#f-nombre').value = '';
+    root.querySelector('#f-categoria').value = '';
+    root.querySelector('#f-url').value = '';
+    // El listado se actualiza solo vía la sincronización en tiempo real.
+  });
+
+  // Filtros
+  root.querySelector('#filtro-categoria').addEventListener('change', renderBiblioteca);
+  root.querySelector('#filtro-categoria-enviar').addEventListener('change', renderDisponiblesEnviar);
+
+  // Delegación: biblioteca
+  root.querySelector('#lista-biblioteca').addEventListener('click', async (e) => {
+    const btn = e.target.closest('[data-action="eliminar"]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    const v = videos.find(v => v.id === id);
+    if (!confirm(`¿Eliminar "${v ? v.nombre : 'este video'}" de la biblioteca? Esto lo borra para todos los kinesiólogos.`)) return;
+    seleccionados = seleccionados.filter(s => s.videoId !== id);
+    const ok = await eliminarVideoRemoto(id);
+    if (!ok) {
+      alert('No se pudo eliminar el video. Revisa tu conexión e intenta de nuevo.');
+      return;
+    }
+    // El listado se actualiza solo vía la sincronización en tiempo real.
+    actualizarEstadoBoton();
+  });
+
+  function invalidarLinkRutina() {
+    linkRutinaActual = '';
+    root.querySelector('#link-generado').style.display = 'none';
+    root.querySelector('#estado-link').textContent = '';
+  }
+
+  // Delegación: elegir video para enviar
+  root.querySelector('#lista-enviar-disponibles').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action="agregar-seleccion"]');
+    if (!btn) return;
+    const id = btn.dataset.id;
+    if (seleccionados.some(s => s.videoId === id)) return;
+    seleccionados.push({ videoId: id, series: '3', dosis: '12 rep' });
+    invalidarLinkRutina();
+    renderDisponiblesEnviar();
+    renderSeleccionados();
+    actualizarEstadoBoton();
+  });
+
+  // Delegación: editar/quitar seleccionados
+  root.querySelector('#lista-seleccionados').addEventListener('input', (e) => {
+    const idx = e.target.dataset.idx;
+    if (e.target.dataset.action === 'series') seleccionados[idx].series = e.target.value;
+    if (e.target.dataset.action === 'dosis') seleccionados[idx].dosis = e.target.value;
+    invalidarLinkRutina();
+    generarCuerpo();
+  });
+
+  root.querySelector('#lista-seleccionados').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-action="quitar-seleccion"]');
+    if (!btn) return;
+    seleccionados.splice(btn.dataset.idx, 1);
+    invalidarLinkRutina();
+    renderDisponiblesEnviar();
+    renderSeleccionados();
+    actualizarEstadoBoton();
+  });
+
+  // Datos del paciente y asunto regeneran el cuerpo si no ha sido editado a mano
+  root.querySelector('#p-nombre').addEventListener('input', generarCuerpo);
+  root.querySelector('#p-email').addEventListener('input', actualizarEstadoBoton);
+  root.querySelector('#e-cuerpo').addEventListener('input', () => { cuerpoEditadoManualmente = true; });
+
+  // Enviar correo
+  root.querySelector('#btn-abrir-correo').addEventListener('click', () => {
+    const email = root.querySelector('#p-email').value.trim();
+    const asunto = root.querySelector('#e-asunto').value.trim();
+    const cuerpo = root.querySelector('#e-cuerpo').value;
+    const href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(asunto)}&body=${encodeURIComponent(cuerpo)}`;
+    window.location.href = href;
+  });
+
+  root.querySelector('#btn-generar-link').addEventListener('click', () => {
+    if (seleccionados.length === 0) {
+      alert('Elige al menos un video antes de generar el link.');
+      return;
+    }
+    linkRutinaActual = generarLinkRutina();
+    root.querySelector('#link-rutina-texto').value = linkRutinaActual;
+    root.querySelector('#link-generado').style.display = 'block';
+    root.querySelector('#estado-link').textContent = 'Link listo.';
+    cuerpoEditadoManualmente = false;
+    generarCuerpo();
+  });
+
+  root.querySelector('#btn-copiar-link').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(linkRutinaActual);
+      root.querySelector('#estado-link').textContent = 'Link copiado.';
+    } catch (e) {
+      alert('No se pudo copiar. Selecciona el texto manualmente.');
+    }
+  });
+
+  root.querySelector('#btn-acortar-link').addEventListener('click', () => {
+    if (!linkRutinaActual) return;
+    const url = 'https://tinyurl.com/api-create.php?url=' + encodeURIComponent(linkRutinaActual);
+    window.open(url, '_blank');
+    root.querySelector('#estado-link').textContent = 'Se abrió una pestaña con el link corto — cópialo desde ahí.';
+  });
+
+  root.querySelector('#btn-acortar-link-alt').addEventListener('click', () => {
+    if (!linkRutinaActual) return;
+    const url = 'https://is.gd/create.php?format=simple&url=' + encodeURIComponent(linkRutinaActual);
+    window.open(url, '_blank');
+    root.querySelector('#estado-link').textContent = 'Se abrió una pestaña con el link corto — cópialo desde ahí.';
+  });
+
+  root.querySelector('#btn-copiar-texto').addEventListener('click', async () => {
+    const cuerpo = root.querySelector('#e-cuerpo').value;
+    try {
+      await navigator.clipboard.writeText(cuerpo);
+      const estado = root.querySelector('#estado-envio');
+      const original = estado.textContent;
+      estado.textContent = 'Texto copiado.';
+      setTimeout(() => { actualizarEstadoBoton(); }, 1800);
+    } catch (e) {
+      alert('No se pudo copiar. Selecciona el texto manualmente.');
+    }
+  });
+
+  cargar();
+  actualizarEstadoBoton();
+})();
+</script>
